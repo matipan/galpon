@@ -703,7 +703,9 @@ export default class Galpon extends View {
   }
 
   // askReview sends the request for a review of a pull request to an agent,
-  // as a message of the person.
+  // as a message of the person. Then it assigns the agent to the pull
+  // request, so that the pull request shows the reviewer and the reviewer
+  // shows the badge of the pull request.
   askReview(agent, pr, cx) {
     if (this.busy) return;
     const text = [
@@ -727,9 +729,30 @@ export default class Galpon extends View {
         cx.notify();
         return;
       }
-      notify({ title: `Asked ${agent.title} for a review`, body: `${pr.ref}${pr.title ? ` · ${pr.title}` : ""}`, level: "success" });
+      const linked = await this.linkReviewer(agent, pr);
+      const body = `${pr.ref}${pr.title ? ` · ${pr.title}` : ""}`;
+      if (linked.error) {
+        notify({ title: `Asked ${agent.title} for a review`, body: `${body}\nThe pull request does not show ${agent.title}: ${linked.error}`, level: "warning" });
+      } else {
+        notify({ title: `Asked ${agent.title} for a review`, body, level: "success" });
+      }
       this.close();
     });
+  }
+
+  // linkReviewer assigns the agent that reviews a pull request to it. The
+  // pull request is the row with the same URL, else its URL.
+  async linkReviewer(agent, pr) {
+    const pull = (this.data?.items ?? []).find((item) => item.kind === "pull-request" && pr.url && item.url === pr.url);
+    const ref = pull?.id || pr.url;
+    if (!ref) return { error: "Galpon does not know its link" };
+    if (pull?.agentId === agent.id) return {};
+    try {
+      const out = await this.galpon(["assign-pr", agent.id, ref]);
+      return out.error ? { error: out.error } : {};
+    } catch (error) {
+      return { error: message(error) };
+    }
   }
 
   // Ctrl-Alt-N opens the New Agent form for the terminal that had the
