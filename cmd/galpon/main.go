@@ -1475,6 +1475,8 @@ func piCommand(cfg config.Config, args []string) error {
 	if len(args) != 2 || args[0] != "run" {
 		return fmt.Errorf("usage: galpon pi run [--app] <agent-id>")
 	}
+	// First, before anything starts a process that would get the token.
+	resumeToken := takeProgramResumeToken()
 	client, err := ensureDaemon(cfg)
 	if err != nil {
 		return err
@@ -1551,6 +1553,8 @@ func piCommand(cfg config.Config, args []string) error {
 	command.Stdin = os.Stdin
 	command.Stdout = os.Stdout
 	command.Stderr = os.Stderr
+	// After a restart, the terminal runs this command again, not only its Pi.
+	reportProgramResume(resumeToken, append(app.LaunchEnvironment(cfg), "galpon", "pi", "run", view.Agent.ID))
 	err = command.Run()
 	stopCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()

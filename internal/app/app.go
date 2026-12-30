@@ -1440,18 +1440,7 @@ func (a *App) OpenAgentWith(ctx context.Context, id string, options OpenAgentOpt
 	if stopped {
 		_ = a.Store.SetAgentStatus(ctx, agent.ID, "starting", "")
 	}
-	command := []string{
-		"env",
-		"GALPON_STATE_DIR=" + a.Config.StateDir,
-		"GALPON_PI_PROVIDER=" + a.Config.PiProvider,
-		"GALPON_PI_MODEL=" + a.Config.PiModel,
-		"GALPON_HERDR_BIN=" + a.Config.HerdrBin,
-	}
-	for _, key := range []string{"PI_CODING_AGENT_DIR", "PI_OFFLINE", "NO_COLOR", "HERDR_APP_HOME"} {
-		if value, ok := os.LookupEnv(key); ok {
-			command = append(command, key+"="+value)
-		}
-	}
+	command := LaunchEnvironment(a.Config)
 	launcher := "pi"
 	if agent.Harness() != model.HarnessPi {
 		launcher = "runtime"
@@ -1870,6 +1859,25 @@ func (a *App) IngestConversationEvents(ctx context.Context, agentID string, requ
 		return 0, nil
 	}
 	return a.Store.PutConversationEvents(ctx, agentID, strings.TrimSpace(request.RuntimeID), visibleEvents)
+}
+
+// LaunchEnvironment starts a command line that runs galpon with this
+// configuration in the shell of a terminal: env and its variables. The shell
+// does not have the environment of the daemon.
+func LaunchEnvironment(cfg config.Config) []string {
+	command := []string{
+		"env",
+		"GALPON_STATE_DIR=" + cfg.StateDir,
+		"GALPON_PI_PROVIDER=" + cfg.PiProvider,
+		"GALPON_PI_MODEL=" + cfg.PiModel,
+		"GALPON_HERDR_BIN=" + cfg.HerdrBin,
+	}
+	for _, key := range []string{"PI_CODING_AGENT_DIR", "PI_OFFLINE", "NO_COLOR", "HERDR_APP_HOME"} {
+		if value, ok := os.LookupEnv(key); ok {
+			command = append(command, key+"="+value)
+		}
+	}
+	return command
 }
 
 func (a *App) PrepareRuntime(ctx context.Context, agentID, runtimeID string) error {
