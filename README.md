@@ -340,6 +340,10 @@ keys after the first install.
   the first open tells you, and a second open moves it. Its process restarts
   and continues the same conversation; Pi background tasks of that process
   stop. Galpon does not move an agent that is working.
+- After a restart of the app and its terminals, the terminal of a Pi agent runs
+  `galpon pi run` for that agent again, so the agent continues its
+  conversation without opening it from Galpon. The terminal of an agent that
+  you quit shows its shell.
 - The app sidebar shows the status that Pi, Claude Code, and Codex report.
   Galpon status text, such as delegated work, shows only in Herdr, the
   command center and the Galpon layout. The agents in a tab show only in the
